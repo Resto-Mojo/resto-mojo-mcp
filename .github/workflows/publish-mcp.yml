@@ -1,0 +1,54 @@
+name: Publish Resto Mojo to the MCP Registry
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: publish-mcp-registry
+
+jobs:
+  publish:
+    if: github.repository == 'Resto-Mojo/resto-mojo-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DO_NOT_TRACK: '1'
+      DISABLE_TELEMETRY: '1'
+      WRANGLER_SEND_METRICS: 'false'
+      MCP_PUBLISHER_VERSION: v1.8.41
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check the server identity, transport and release
+        run: |
+          set -euo pipefail
+          jq -e '.name == "io.github.Resto-Mojo/resto-mojo" and
+            .repository.url == "https://github.com/Resto-Mojo/resto-mojo-mcp" and
+            .remotes == [{"type":"streamable-http","url":"https://mcp.restomojo.com/mcp"}] and
+            (has("packages") | not)' server.json
+          for manifest in .grok-plugin/plugin.json .claude-plugin/plugin.json gemini-extension.json; do
+            test "$(jq -r .version "$manifest")" = "$(jq -r .version server.json)"
+          done
+          curl -fsS https://mcp.restomojo.com/.well-known/oauth-protected-resource/mcp |
+            jq -e '.resource == "https://mcp.restomojo.com/mcp"'
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Check the publisher checksum and signature
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl -fsSL --retry 3 -O "$base/$archive" -O "$base/$archive.sigstore.json"
+          echo "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  $archive" | sha256sum -c -
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Publish using the GitHub organization identity
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

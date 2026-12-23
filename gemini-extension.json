@@ -1,0 +1,10 @@
+{
+  "name": "resto-mojo",
+  "version": "1.1.0",
+  "description": "Find restaurants, manage booking watches and review reservations with Resto Mojo.",
+  "mcpServers": {
+    "resto-mojo": {
+      "httpUrl": "https://mcp.restomojo.com/mcp"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "resto-mojo",
+  "version": "1.1.0",
+  "description": "Find restaurants, manage booking watches and review reservations with Resto Mojo.",
+  "author": {
+    "name": "Mazzanfar Labs LLC",
+    "url": "https://restomojo.com"
+  },
+  "homepage": "https://restomojo.com/connect",
+  "repository": "https://github.com/Resto-Mojo/resto-mojo-mcp",
+  "license": "LicenseRef-Proprietary",
+  "keywords": [
+    "resto mojo",
+    "restomojo"
+  ],
+  "logo": "assets/logo.svg"
+}

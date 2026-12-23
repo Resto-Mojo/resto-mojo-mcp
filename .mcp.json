@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "resto-mojo": {
+      "type": "http",
+      "url": "https://mcp.restomojo.com/mcp"
+    }
+  }
+}
